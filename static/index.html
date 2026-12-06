@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>ScamShield — Scam Assessment Utility</title>
+  <style>
+    :root {
+      --bg: #F8F9FA;
+      --surface: #FFFFFF;
+      --surface-subtle: #F9FAFB;
+      --surface-muted: #F3F4F6;
+      --text: #111827;
+      --muted: #4B5563;
+      --subtle: #6B7280;
+      --border: #E5E7EB;
+      --border-strong: #D1D5DB;
+      --shadow: 0 1px 2px rgba(17, 24, 39, 0.04), 0 6px 16px rgba(17, 24, 39, 0.03);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+      --low-bg: #ECFDF5;
+      --low-fg: #065F46;
+      --low-bd: #A7F3D0;
+      --low-accent: #059669;
+
+      --med-bg: #FFFBEB;
+      --med-fg: #92400E;
+      --med-bd: #FDE68A;
+      --med-accent: #D97706;
+
+      --high-bg: #FEF2F2;
+      --high-fg: #991B1B;
+      --high-bd: #FECACA;
+      --high-accent: #DC2626;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image: radial-gradient(#E5E7EB 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .topbar-inner {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: #111827;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-family: var(--mono);
+      font-size: 0.875rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .topbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topbar-tag {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .ready-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--low-accent);
+      display: inline-block;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    main {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    .intro {
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .input-card {
+      padding: 18px;
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .telemetry {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .telemetry-chip {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 7px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .telemetry-chip.active {
+      color: var(--text);
+      background: var(--surface);
+      border-color: var(--border-strong);
+    }
+
+    .char-count {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--subtle);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 162px;
+      padding: 12px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      line-height: 1.55;
+      resize: vertical;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea::placeholder {
+      color: #9CA3AF;
+    }
+
+    textarea:focus {
+      outline: none;
+      background: var(--surface);
+      border-color: #111827;
+      box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.08);
+    }
+
+    .controls {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .samples-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 0.75rem;
+      color: var(--subtle);
+    }
+
+    .sample-link {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .sample-link:hover {
+      background: var(--surface);
+      border-color: #111827;
+      color: var(--text);
+    }
+
+    .actions-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .shortcut-hint {
+      font-size: 0.75rem;
+      color: var(--subtle);
+      margin-right: 4px;
+    }
+
+    kbd {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 1px 5px;
+      border: 1px solid var(--border-strong);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      color: var(--text);
+      border-color: #9CA3AF;
+    }
+
+    .btn-primary {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid #111827;
+      background: #111827;
+      color: #FFFFFF;
+      font-family: var(--sans);
+      font-size: 0.875rem;
+      font-weight: 600;
+      padding: 8px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #1F2937;
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary:disabled,
+    .btn-secondary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #FFFFFF;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .pipeline-panel {
+      margin-top: 16px;
+      padding: 14px 18px;
+    }
+
+    .pipeline-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .progress-track {
+      height: 4px;
+      background: var(--surface-muted);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 15%;
+      background: #111827;
+      transition: width 0.35s ease;
+    }
+
+    .pipeline-steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+
+    .pipeline-step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--subtle);
+      transition: color 0.15s ease;
+    }
+
+    .pipeline-step.active {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .pipeline-step.done {
+      color: var(--low-fg);
+    }
+
+    .step-indicator {
+      width: 14px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .error-banner {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border: 1px solid var(--high-bd);
+      border-radius: 8px;
+      background: var(--high-bg);
+      color: var(--high-fg);
+      font-size: 0.875rem;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .error-code {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 8px;
+    }
+
+    .results {
+      margin-top: 22px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .results.visible .section-card {
+      animation: fadeUp 0.22s ease-out both;
+    }
+
+    .results.visible .section-card:nth-child(2) {
+      animation-delay: 0.05s;
+    }
+
+    .results.visible .section-card:nth-child(3) {
+      animation-delay: 0.1s;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .section-card {
+      padding: 18px 20px;
+    }
+
+    .verdict-card {
+      border-left-width: 4px;
+    }
+
+    .verdict-card.accent-low { border-left-color: var(--low-accent); }
+    .verdict-card.accent-medium { border-left-color: var(--med-accent); }
+    .verdict-card.accent-high { border-left-color: var(--high-accent); }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .meta-badge {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .verdict-body {
+      display: grid;
+      gap: 12px;
+    }
+
+    .verdict-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+    }
+
+    .pill-low {
+      background: var(--low-bg);
+      color: var(--low-fg);
+      border-color: var(--low-bd);
+    }
+
+    .pill-medium {
+      background: var(--med-bg);
+      color: var(--med-fg);
+      border-color: var(--med-bd);
+    }
+
+    .pill-high {
+      background: var(--high-bg);
+      color: var(--high-fg);
+      border-color: var(--high-bd);
+    }
+
+    .verdict-summary {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text);
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .risk-meter {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      max-width: 280px;
+    }
+
+    .meter-seg {
+      height: 6px;
+      border-radius: 3px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .meter-seg.active-low {
+      background: var(--low-accent);
+      border-color: var(--low-accent);
+    }
+
+    .meter-seg.active-medium {
+      background: var(--med-accent);
+      border-color: var(--med-accent);
+    }
+
+    .meter-seg.active-high {
+      background: var(--high-accent);
+      border-color: var(--high-accent);
+    }
+
+    .excerpt-box {
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+
+    .excerpt-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-muted);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .excerpt-pre {
+      margin: 0;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    mark.flag-hit {
+      background: #FEE2E2;
+      color: #7F1D1D;
+      border-bottom: 2px solid #DC2626;
+      border-radius: 2px;
+      padding: 0 2px;
+      font-weight: 600;
+    }
+
+    .flag-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .flag-item {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .flag-item:hover {
+      border-color: var(--border-strong);
+      background: var(--surface);
+    }
+
+    .flag-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .flag-tactic-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .flag-tactic {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .flag-cat {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 1px 6px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    .copy-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      border-color: #111827;
+      color: var(--text);
+    }
+
+    .flag-evidence {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.8125rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 3px 8px;
+      margin-bottom: 6px;
+      word-break: break-all;
+    }
+
+    .flag-reason {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .clean-note {
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--low-bd);
+      background: var(--low-bg);
+      color: var(--low-fg);
+      font-size: 0.875rem;
+    }
+
+    .action-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    .action-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .action-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 400;
+      color: var(--text);
+    }
+
+    .action-check {
+      margin-top: 4px;
+      width: 15px;
+      height: 15px;
+      accent-color: #111827;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .action-num {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 1px 6px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .action-item.checked {
+      background: var(--surface);
+      border-color: var(--low-bd);
+    }
+
+    .action-item.checked .action-text {
+      color: var(--subtle);
+      text-decoration: line-through;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 640px) {
+      main {
+        padding: 20px 14px 44px;
+      }
+
+      .section-card,
+      .input-card {
+        padding: 14px;
+      }
+
+      .shortcut-hint {
+        display: none;
+      }
+
+      .controls {
+        align-items: stretch;
+      }
+
+      .actions-group {
+        width: 100%;
+        justify-content: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">ScamShield</span>
+      </div>
+      <div class="topbar-meta">
+        <span class="topbar-tag"><span class="ready-dot" aria-hidden="true"></span>URL &amp; Phishing Triage</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h1>Scam Assessment Utility</h1>
+      <p class="subtitle">Paste a suspicious email, SMS message, offer text, or URL to inspect structural indicators and social-engineering tactics.</p>
+    </section>
+
+    <section class="card input-card">
+      <form id="analyze-form">
+        <div class="field-header">
+          <label for="content-input">Input text, email content, or URL</label>
+          <div class="telemetry">
+            <span id="type-chip" class="telemetry-chip">Ready</span>
+            <span id="link-chip" class="telemetry-chip" hidden>0 links</span>
+            <span id="char-count" class="char-count">0 / 20,000</span>
+          </div>
+        </div>
+        <textarea
+          id="content-input"
+          name="content"
+          maxlength="20000"
+          placeholder="Paste a suspicious email, SMS, offer message, or URL (e.g. https://paypa1-verify.xyz/login)..."
+          required
+        ></textarea>
+        <div class="controls">
+          <div class="samples-bar">
+            <span>Samples:</span>
+            <button type="button" class="sample-link" data-sample="phishing">Phishing email</button>
+            <button type="button" class="sample-link" data-sample="offer">Fake offer URL</button>
+            <button type="button" class="sample-link" data-sample="benign">Benign note</button>
+          </div>
+          <div class="actions-group">
+            <span class="shortcut-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>
+            <button id="clear-btn" class="btn-secondary" type="button" hidden>Clear</button>
+            <button id="analyze-btn" class="btn-primary" type="submit">
+              <span id="btn-spinner" class="spinner" hidden></span>
+              <span id="btn-label">Analyze</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section id="pipeline-panel" class="card pipeline-panel" role="status" aria-live="polite" hidden>
+      <div class="pipeline-top">
+        <span id="pipeline-title">Running assessment pipeline...</span>
+        <span id="elapsed-time">0.0s</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+      <ul class="pipeline-steps">
+        <li id="step-1" class="pipeline-step"><span class="step-indicator">[ ]</span>Extracting URLs, domains, and sender patterns</li>
+        <li id="step-2" class="pipeline-step"><span class="step-indicator">[ ]</span>Checking homoglyphs, IP literals, and urgency triggers</li>
+        <li id="step-3" class="pipeline-step"><span class="step-indicator">[ ]</span>Evaluating social-engineering context and generating guidance</li>
+      </ul>
+    </section>
+
+    <div id="error-banner" class="error-banner" role="alert" hidden>
+      <div><span class="error-code">Error</span><span id="error-text"></span></div>
+    </div>
+
+    <section id="results" class="results" hidden>
+      <article id="verdict-card" class="card section-card verdict-card">
+        <div class="section-header">
+          <h2 class="section-title">1. Risk Verdict</h2>
+          <div class="header-meta">
+            <span id="latency-badge" class="meta-badge"></span>
+          </div>
+        </div>
+        <div class="verdict-body">
+          <div class="verdict-row">
+            <span id="verdict-pill" class="pill"></span>
+            <p id="verdict-summary" class="verdict-summary"></p>
+          </div>
+          <div id="risk-meter" class="risk-meter" aria-label="Risk severity meter">
+            <span class="meter-seg"></span>
+            <span class="meter-seg"></span>
+            <span class="meter-seg"></span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card section-card">
+        <div class="section-header">
+          <h2 class="section-title">2. Why It Appears Risky</h2>
+          <div class="header-meta">
+            <span id="flag-count" class="meta-badge">0 flags</span>
+          </div>
+        </div>
+        <div id="excerpt-box" class="excerpt-box" hidden>
+          <div class="excerpt-bar">
+            <span>Input excerpt with flagged matches highlighted</span>
+            <button id="toggle-excerpt" class="copy-btn" type="button">Hide excerpt</button>
+          </div>
+          <pre id="excerpt-pre" class="excerpt-pre"></pre>
+        </div>
+        <ul id="flag-list" class="flag-list"></ul>
+        <p id="no-flags" class="clean-note" hidden>No specific phishing, lookalike-domain, or social-engineering red flags were identified in the input.</p>
+      </article>
+
+      <article class="card section-card">
+        <div class="section-header">
+          <h2 class="section-title">3. What To Do Next</h2>
+          <div class="header-meta">
+            <span id="action-progress" class="meta-badge">0 / 0 done</span>
+          </div>
+        </div>
+        <ol id="action-list" class="action-list"></ol>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const SAMPLES = {
+      phishing:
+        "From: security@paypa1-support.xyz\n" +
+        "Subject: URGENT: Your account has been suspended\n\n" +
+        "Unusual sign-in activity was detected. Verify your account within 24 hours " +
+        "or your account will be permanently closed: https://paypa1-support.xyz/login",
+      offer: "http://amazon-prize-claim.xyz/claim/free-iphone",
+      benign:
+        "Hi team, quick reminder that tomorrow's architecture sync starts at 10:00 AM. " +
+        "Agenda and notes are in the shared Google Doc: https://docs.google.com/document/d/example",
+    };
+
+    const form = document.getElementById("analyze-form");
+    const input = document.getElementById("content-input");
+    const typeChip = document.getElementById("type-chip");
+    const linkChip = document.getElementById("link-chip");
+    const charCount = document.getElementById("char-count");
+    const clearBtn = document.getElementById("clear-btn");
+    const submitBtn = document.getElementById("analyze-btn");
+    const btnSpinner = document.getElementById("btn-spinner");
+    const btnLabel = document.getElementById("btn-label");
+
+    const pipelinePanel = document.getElementById("pipeline-panel");
+    const elapsedTime = document.getElementById("elapsed-time");
+    const progressFill = document.getElementById("progress-fill");
+    const stepEls = [
+      document.getElementById("step-1"),
+      document.getElementById("step-2"),
+      document.getElementById("step-3"),
+    ];
+
+    const errorBanner = document.getElementById("error-banner");
+    const errorText = document.getElementById("error-text");
+    const resultsBox = document.getElementById("results");
+    const verdictCard = document.getElementById("verdict-card");
+    const verdictPill = document.getElementById("verdict-pill");
+    const verdictSummary = document.getElementById("verdict-summary");
+    const latencyBadge = document.getElementById("latency-badge");
+    const meterSegs = Array.from(document.querySelectorAll("#risk-meter .meter-seg"));
+
+    const excerptBox = document.getElementById("excerpt-box");
+    const excerptPre = document.getElementById("excerpt-pre");
+    const toggleExcerptBtn = document.getElementById("toggle-excerpt");
+    const flagCount = document.getElementById("flag-count");
+    const flagList = document.getElementById("flag-list");
+    const noFlags = document.getElementById("no-flags");
+
+    const actionProgress = document.getElementById("action-progress");
+    const actionList = document.getElementById("action-list");
+
+    const PILL_CLASS = {
+      Low: "pill pill-low",
+      Medium: "pill pill-medium",
+      High: "pill pill-high",
+    };
+
+    const ACCENT_CLASS = {
+      Low: "card section-card verdict-card accent-low",
+      Medium: "card section-card verdict-card accent-medium",
+      High: "card section-card verdict-card accent-high",
+    };
+
+    let timerHandle = null;
+    let stageTimers = [];
+
+    function detectInputTelemetry(raw) {
+      const trimmed = raw.trim();
+      const urlMatches = raw.match(/https?:\/\/[^\s<>\"'()]+|www\.[^\s<>\"'()]+/gi) || [];
+      const bareUrl = !/\s/.test(trimmed) && /^[a-z0-9.-]+\.[a-z]{2,}(?:\/[^\s]*)?$/i.test(trimmed);
+      const linkTotal = urlMatches.length || (bareUrl ? 1 : 0);
+
+      if (!trimmed) {
+        typeChip.textContent = "Ready";
+        typeChip.className = "telemetry-chip";
+        linkChip.hidden = true;
+        return;
+      }
+
+      if ((bareUrl || (urlMatches.length === 1 && trimmed === urlMatches[0]))) {
+        typeChip.textContent = "Input: URL";
+      } else if (/^(from|subject|to):/im.test(raw) || /@[a-z0-9.-]+\.[a-z]{2,}/i.test(raw)) {
+        typeChip.textContent = "Input: Email / Message";
+      } else {
+        typeChip.textContent = "Input: Text Message";
+      }
+      typeChip.className = "telemetry-chip active";
+
+      if (linkTotal > 0) {
+        linkChip.textContent = `${linkTotal} ${linkTotal === 1 ? "link" : "links"} detected`;
+        linkChip.className = "telemetry-chip active";
+        linkChip.hidden = false;
+      } else {
+        linkChip.hidden = true;
+      }
+    }
+
+    function updateInputMeta() {
+      const val = input.value;
+      charCount.textContent = `${val.length.toLocaleString()} / 20,000`;
+      clearBtn.hidden = val.length === 0;
+      detectInputTelemetry(val);
+    }
+
+    function classifyTactic(tactic) {
+      const t = (tactic || "").toLowerCase();
+      if (t.includes("domain") || t.includes("tld") || t.includes("subdomain") || t.includes("punycode")) {
+        return "DOMAIN";
+      }
+      if (t.includes("url") || t.includes("http") || t.includes("link") || t.includes("ip")) {
+        return "URL";
+      }
+      return "SIGNAL";
+    }
+
+    function setError(message) {
+      errorText.textContent = message;
+      errorBanner.hidden = !message;
+    }
+
+    function setPipelineStep(activeIndex) {
+      const widths = ["28%", "62%", "88%"];
+      progressFill.style.width = widths[activeIndex] || "15%";
+      stepEls.forEach((el, idx) => {
+        const indicator = el.querySelector(".step-indicator");
+        if (idx < activeIndex) {
+          el.className = "pipeline-step done";
+          indicator.textContent = "[ok]";
+        } else if (idx === activeIndex) {
+          el.className = "pipeline-step active";
+          indicator.textContent = "[..]";
+        } else {
+          el.className = "pipeline-step";
+          indicator.textContent = "[  ]";
+        }
+      });
+    }
+
+    function startPipeline() {
+      stopPipeline();
+      const startedAt = performance.now();
+      pipelinePanel.hidden = false;
+      elapsedTime.textContent = "0.0s";
+      setPipelineStep(0);
+
+      timerHandle = setInterval(() => {
+        const secs = (performance.now() - startedAt) / 1000;
+        elapsedTime.textContent = `${secs.toFixed(1)}s`;
+      }, 100);
+
+      stageTimers.push(setTimeout(() => setPipelineStep(1), 260));
+      stageTimers.push(setTimeout(() => setPipelineStep(2), 620));
+      return startedAt;
+    }
+
+    function stopPipeline() {
+      if (timerHandle) {
+        clearInterval(timerHandle);
+        timerHandle = null;
+      }
+      for (const id of stageTimers) {
+        clearTimeout(id);
+      }
+      stageTimers = [];
+      pipelinePanel.hidden = true;
+    }
+
+    function setLoading(isLoading) {
+      submitBtn.disabled = isLoading;
+      clearBtn.disabled = isLoading;
+      btnSpinner.hidden = !isLoading;
+      btnLabel.textContent = isLoading ? "Analyzing..." : "Analyze";
+    }
+
+    function renderHighlightedExcerpt(sourceText, flags) {
+      excerptPre.replaceChildren();
+      const evidences = flags
+        .map((f) => (f.evidence || "").trim())
+        .filter((e) => e.length >= 3);
+
+      if (evidences.length === 0) {
+        excerptBox.hidden = true;
+        return;
+      }
+
+      const lowerText = sourceText.toLowerCase();
+      const intervals = [];
+      for (const ev of evidences) {
+        const lowerEv = ev.toLowerCase();
+        let startIdx = 0;
+        while (startIdx < lowerText.length) {
+          const hit = lowerText.indexOf(lowerEv, startIdx);
+          if (hit === -1) break;
+          intervals.push([hit, hit + ev.length]);
+          startIdx = hit + ev.length;
+        }
+      }
+
+      if (intervals.length === 0) {
+        excerptBox.hidden = true;
+        return;
+      }
+
+      intervals.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+      const merged = [];
+      for (const [s, e] of intervals) {
+        if (!merged.length || s > merged[merged.length - 1][1]) {
+          merged.push([s, e]);
+        } else {
+          merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], e);
+        }
+      }
+
+      let cursor = 0;
+      for (const [s, e] of merged) {
+        if (s > cursor) {
+          excerptPre.appendChild(document.createTextNode(sourceText.slice(cursor, s)));
+        }
+        const mark = document.createElement("mark");
+        mark.className = "flag-hit";
+        mark.textContent = sourceText.slice(s, e);
+        excerptPre.appendChild(mark);
+        cursor = e;
+      }
+      if (cursor < sourceText.length) {
+        excerptPre.appendChild(document.createTextNode(sourceText.slice(cursor)));
+      }
+
+      excerptPre.hidden = false;
+      toggleExcerptBtn.textContent = "Hide excerpt";
+      excerptBox.hidden = false;
+    }
+
+    function updateActionProgress() {
+      const checks = Array.from(actionList.querySelectorAll(".action-check"));
+      const done = checks.filter((c) => c.checked).length;
+      actionProgress.textContent = `${done} / ${checks.length} done`;
+    }
+
+    function renderResult(data, sourceText, durationMs) {
+      const level = data.verdict?.level || "Medium";
+      verdictCard.className = ACCENT_CLASS[level] || "card section-card verdict-card";
+      verdictPill.className = PILL_CLASS[level] || "pill";
+      verdictPill.textContent = `${level} Risk`;
+      verdictSummary.textContent = data.verdict?.summary || "";
+      latencyBadge.textContent = `Analyzed in ${(durationMs / 1000).toFixed(2)}s`;
+
+      const fillCount = level === "High" ? 3 : level === "Medium" ? 2 : 1;
+      const activeClass = level === "High" ? "active-high" : level === "Medium" ? "active-medium" : "active-low";
+      meterSegs.forEach((seg, idx) => {
+        seg.className = idx < fillCount ? `meter-seg ${activeClass}` : "meter-seg";
+      });
+
+      const flags = Array.isArray(data.red_flags) ? data.red_flags : [];
+      flagCount.textContent = `${flags.length} ${flags.length === 1 ? "flag" : "flags"}`;
+      renderHighlightedExcerpt(sourceText, flags);
+
+      flagList.replaceChildren();
+      if (flags.length === 0) {
+        noFlags.hidden = false;
+      } else {
+        noFlags.hidden = true;
+        for (const flag of flags) {
+          const li = document.createElement("li");
+          li.className = "flag-item";
+
+          const top = document.createElement("div");
+          top.className = "flag-top";
+
+          const tacticWrap = document.createElement("div");
+          tacticWrap.className = "flag-tactic-wrap";
+
+          const tactic = document.createElement("span");
+          tactic.className = "flag-tactic";
+          tactic.textContent = flag.tactic;
+
+          const cat = document.createElement("span");
+          cat.className = "flag-cat";
+          cat.textContent = classifyTactic(flag.tactic);
+
+          tacticWrap.append(tactic, cat);
+
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "copy-btn";
+          copyBtn.textContent = "Copy quote";
+          copyBtn.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(flag.evidence || "");
+              copyBtn.textContent = "Copied";
+              setTimeout(() => { copyBtn.textContent = "Copy quote"; }, 1200);
+            } catch {
+              copyBtn.textContent = "Unavailable";
+            }
+          });
+
+          top.append(tacticWrap, copyBtn);
+
+          const evidence = document.createElement("code");
+          evidence.className = "flag-evidence";
+          evidence.textContent = flag.evidence;
+
+          const reason = document.createElement("p");
+          reason.className = "flag-reason";
+          reason.textContent = flag.reason;
+
+          li.append(top, evidence, reason);
+          flagList.appendChild(li);
+        }
+      }
+
+      actionList.replaceChildren();
+      const actions = Array.isArray(data.next_actions) ? data.next_actions : [];
+      actions.forEach((action, idx) => {
+        const li = document.createElement("li");
+        li.className = "action-item";
+
+        const labelEl = document.createElement("label");
+        labelEl.className = "action-label";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "action-check";
+        checkbox.addEventListener("change", () => {
+          li.classList.toggle("checked", checkbox.checked);
+          updateActionProgress();
+        });
+
+        const num = document.createElement("span");
+        num.className = "action-num";
+        num.textContent = String(idx + 1);
+
+        const text = document.createElement("span");
+        text.className = "action-text";
+        text.textContent = action;
+
+        labelEl.append(checkbox, num, text);
+        li.appendChild(labelEl);
+        actionList.appendChild(li);
+      });
+      updateActionProgress();
+
+      resultsBox.hidden = false;
+      resultsBox.classList.remove("visible");
+      void resultsBox.offsetWidth;
+      resultsBox.classList.add("visible");
+    }
+
+    async function runAnalysis() {
+      const content = input.value.trim();
+      if (!content) {
+        setError("Enter message text, email content, or a URL to analyze.");
+        resultsBox.hidden = true;
+        return;
+      }
+
+      setError("");
+      resultsBox.hidden = true;
+      setLoading(true);
+      const startedAt = startPipeline();
+
+      try {
+        const response = await fetch("/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content }),
+        });
+
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const detail = Array.isArray(payload.detail)
+            ? payload.detail.map((item) => item.msg).join("; ")
+            : payload.detail || `Request failed with status ${response.status}.`;
+          throw new Error(detail);
+        }
+
+        const durationMs = performance.now() - startedAt;
+        stopPipeline();
+        renderResult(payload, content, durationMs);
+      } catch (err) {
+        stopPipeline();
+        setError(err.message || "Unable to complete analysis.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    document.querySelectorAll(".sample-link").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-sample");
+        if (SAMPLES[key]) {
+          input.value = SAMPLES[key];
+          updateInputMeta();
+          setError("");
+          input.focus();
+        }
+      });
+    });
+
+    toggleExcerptBtn.addEventListener("click", () => {
+      const isHidden = excerptPre.hidden;
+      excerptPre.hidden = !isHidden;
+      toggleExcerptBtn.textContent = isHidden ? "Hide excerpt" : "Show excerpt";
+    });
+
+    input.addEventListener("input", updateInputMeta);
+
+    clearBtn.addEventListener("click", () => {
+      input.value = "";
+      updateInputMeta();
+      resultsBox.hidden = true;
+      setError("");
+      input.focus();
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      runAnalysis();
+    });
+
+    input.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        runAnalysis();
+      }
+    });
+
+    updateInputMeta();
+  </script>
+</body>
+</html>
